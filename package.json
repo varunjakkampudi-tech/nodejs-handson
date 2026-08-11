@@ -1,0 +1,8 @@
+{
+  "name": "nodejs-handson",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Runnable, topic-by-topic Node.js hands-on examples companion to the Tech Learning Library.",
+  "type": "commonjs",
+  "license": "MIT"
+}
