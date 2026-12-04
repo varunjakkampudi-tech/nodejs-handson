@@ -2,13 +2,17 @@
 
 Runnable, topic-by-topic companion code for the [Node.js guide](https://varunjakkampudi-tech.github.io/training/nodejs.html) in the [Tech Learning Library](https://github.com/varunjakkampudi-tech/training).
 
-## Running
+## Quick start
 
-```bash
+Use a current Node.js LTS release. These examples use Node's built-in modules and require no install step.
+
+```sh
 node topics/01-event-loop-libuv.js
 ```
 
-Cluster/worker-thread/child-process examples spawn real processes/threads — run them directly, don't import them.
+Start with [the event loop](topics/01-event-loop-libuv.js) to compare synchronous code, microtasks, and callbacks. Do not assume top-level timers and immediates always run in the same order.
+
+The [HTTP example](topics/07-http-server.js) listens on port 4001. Run it only in a local practice environment, try `http://localhost:4001/health`, and stop the process with Ctrl+C when done. Run the cluster, worker-thread, and child-process topics directly rather than importing them: they start real workers or processes. There is no automated test command in [package.json](package.json).
 
 ## Topics
 
