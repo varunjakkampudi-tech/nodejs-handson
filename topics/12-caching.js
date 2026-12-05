@@ -1,41 +1,69 @@
-// 12 — Caching: a simple in-memory TTL cache (same API shape as a Redis client).
+// 12 — Caching: a simple in-memory TTL cache.
 // Run: node topics/12-caching.js
 
 class TTLCache {
   #store = new Map();
+  #now;
+
+  constructor(now = Date.now) {
+    this.#now = now;
+  }
+
   set(key, value, ttlMs = 5000) {
-    const expiresAt = Date.now() + ttlMs;
+    if (!Number.isFinite(ttlMs) || ttlMs < 0) {
+      throw new RangeError("TTL must be a finite, non-negative number of milliseconds");
+    }
+    const expiresAt = this.#now() + ttlMs;
     this.#store.set(key, { value, expiresAt });
   }
-  get(key) {
+
+  #getLiveEntry(key) {
     const entry = this.#store.get(key);
-    if (!entry) return undefined;
-    if (Date.now() > entry.expiresAt) { this.#store.delete(key); return undefined; } // lazy expiry
-    return entry.value;
+    if (entry && this.#now() >= entry.expiresAt) {
+      this.#store.delete(key);
+      return undefined;
+    }
+    return entry;
   }
-  has(key) { return this.get(key) !== undefined; }
+
+  get(key) {
+    return this.#getLiveEntry(key)?.value;
+  }
+
+  has(key) {
+    return this.#getLiveEntry(key) !== undefined;
+  }
 }
 
-const cache = new TTLCache();
+async function runDemo() {
+  const cache = new TTLCache();
 
-// cache-aside pattern: check cache first, fall back to the "database"
-async function getUser(id) {
-  const cacheKey = `user:${id}`;
-  if (cache.has(cacheKey)) {
-    console.log("cache HIT for", cacheKey);
-    return cache.get(cacheKey);
+  // Cache-aside: look up a value before doing the slower work.
+  function getUser(id) {
+    const key = `user:${id}`;
+    const cached = cache.get(key);
+    if (cached !== undefined) {
+      console.log("cache HIT for", key);
+      return cached;
+    }
+    console.log("cache MISS for", key, "- querying 'database'...");
+    const user = { id, name: "Aria" }; // pretend DB call
+    cache.set(key, user, 1000);
+    return user;
   }
-  console.log("cache MISS for", cacheKey, "- querying 'database'...");
-  const user = { id, name: "Aria" }; // pretend DB call
-  cache.set(cacheKey, user, 1000);
-  return user;
+
+  getUser(1);
+  getUser(1);
+  await new Promise(resolve => setTimeout(resolve, 1100));
+  getUser(1);
+  console.log("This cache is local to one process and removes expired keys on access. A Redis client has different expiration options and requires serialization.");
 }
 
-(async () => {
-  await getUser(1); // MISS, then cached
-  await getUser(1); // HIT
-  await new Promise(r => setTimeout(r, 1100));
-  await getUser(1); // MISS again — TTL expired
-})();
+if (require.main === module) {
+  runDemo().catch(error => {
+    console.error(error);
+    process.exitCode = 1;
+  });
+}
 
-console.log("In production, swap this class for a real Redis client (ioredis/node-redis) with the same get/set shape.");
+module.exports = { TTLCache };
