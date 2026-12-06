@@ -12,7 +12,16 @@ node topics/01-event-loop-libuv.js
 
 Start with [the event loop](topics/01-event-loop-libuv.js) to compare synchronous code, microtasks, and callbacks. Do not assume top-level timers and immediates always run in the same order.
 
-The [HTTP example](topics/07-http-server.js) listens on port 4001. Run it only in a local practice environment, try `http://localhost:4001/health`, and stop the process with Ctrl+C when done. Run the cluster, worker-thread, and child-process topics directly rather than importing them: they start real workers or processes. There is no automated test command in [package.json](package.json).
+The [HTTP example](topics/07-http-server.js) listens on port 4001. Run it only in a local practice environment, try `http://localhost:4001/health`, and stop the process with Ctrl+C when done. Run the cluster, worker-thread, and child-process topics directly rather than importing them: they start real workers or processes.
+
+## Run the checks
+
+```sh
+npm test
+node topics/06-file-system.js
+```
+
+The built-in test runner covers TTL expiry and the file-system demo's streaming copy, concurrent runs, and cleanup. The file-system example reads a tiny fixture to show the promise API, then uses stream `pipeline()` to illustrate how a large file can be copied without loading it all at once. Each run owns a separate temporary directory.
 
 ## Topics
 
