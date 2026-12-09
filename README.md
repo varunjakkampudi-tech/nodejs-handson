@@ -12,7 +12,11 @@ node topics/01-event-loop-libuv.js
 
 Start with [the event loop](topics/01-event-loop-libuv.js) to compare synchronous code, microtasks, and callbacks. Do not assume top-level timers and immediates always run in the same order.
 
-The [HTTP example](topics/07-http-server.js) listens only on the loopback address, port 4001. Try `http://127.0.0.1:4001/health`, and stop the process with Ctrl+C when done. Run the cluster, worker-thread, and child-process topics directly rather than importing them: they start real workers or processes.
+The [HTTP example](topics/07-http-server.js) listens only on the loopback address, port 4001. Try `http://127.0.0.1:4001/health`, and stop the process with Ctrl+C when done. Run the cluster and child-process topics directly: they start real processes.
+The [worker-thread lesson](topics/09-worker-threads.js) starts its heartbeat
+and real worker when run directly. It waits for the worker to exit before
+reporting success and stops the heartbeat if the worker fails. Importing its
+helper alone does not run the demo.
 
 ## Run the checks
 
