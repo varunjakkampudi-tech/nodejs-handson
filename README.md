@@ -18,6 +18,19 @@ and real worker when run directly. It waits for the worker to exit before
 reporting success and stops the heartbeat if the worker fails. Importing its
 helper alone does not run the demo.
 
+The [error-handling lesson](topics/10-error-handling.js) handles an expected
+failure and then completes another operation. To contrast this with a fatal
+failure, run these commands separately; each is **expected to exit with code 1**:
+
+```sh
+node topics/10-error-handling.js --fatal-throw
+node --unhandled-rejections=strict topics/10-error-handling.js --fatal-rejection
+```
+
+The [fatal-error monitor](https://nodejs.org/api/process.html#event-uncaughtexceptionmonitor)
+reports the origin without resuming the process. Let an external supervisor
+restart a failed service instead of continuing in potentially inconsistent state.
+
 ## Run the checks
 
 ```sh
@@ -25,7 +38,7 @@ npm test
 node topics/06-file-system.js
 ```
 
-The built-in test runner covers local HTTP routing and JSON responses on a temporary port, TTL expiry, and the file-system demo's streaming copy, concurrent runs, and cleanup. The file-system example reads a tiny fixture to show the promise API, then uses stream `pipeline()` to illustrate how a large file can be copied without loading it all at once. Each run owns a separate temporary directory.
+The built-in test runner covers local HTTP routing and JSON responses on a temporary port, TTL expiry, fatal and handled errors in separate Node processes, and the file-system demo's streaming copy, concurrent runs, and cleanup. The file-system example reads a tiny fixture to show the promise API, then uses stream `pipeline()` to illustrate how a large file can be copied without loading it all at once. Each run owns a separate temporary directory.
 
 ## Topics
 
@@ -40,7 +53,7 @@ The built-in test runner covers local HTTP routing and JSON responses on a tempo
 | 07 | `http-server.js` | Core `http` module server + routing |
 | 08 | `cluster.js` | Multi-core cluster with worker restart |
 | 09 | `worker-threads.js` | Offloading CPU-bound work |
-| 10 | `error-handling.js` | Central error handling, uncaughtException safety net |
+| 10 | `error-handling.js` | Operational errors vs fatal errors; non-interfering diagnostics |
 | 11 | `child-processes.js` | spawn/exec external commands |
 | 12 | `caching.js` | In-memory TTL cache (Redis-style API) |
 | 13 | `logging.js` | Structured JSON logger with levels |
