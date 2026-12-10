@@ -38,7 +38,7 @@ npm test
 node topics/06-file-system.js
 ```
 
-The built-in test runner covers local HTTP routing and JSON responses on a temporary port, TTL expiry, fatal and handled errors in separate Node processes, and the file-system demo's streaming copy, concurrent runs, and cleanup. The file-system example reads a tiny fixture to show the promise API, then uses stream `pipeline()` to illustrate how a large file can be copied without loading it all at once. Each run owns a separate temporary directory.
+The built-in test runner covers local HTTP routing and JSON responses on a temporary port, TTL expiry, fatal and handled errors in separate Node processes, and the file-system demo's streaming copy, concurrent runs, and cleanup. The file-system example reads a tiny fixture to show the promise API, then uses stream `pipeline()` to illustrate how a large file can be copied without loading it all at once. Each run owns a separate temporary directory. Follow the [file-system flow](docs/file-system-flow.md) to compare eager reads with the streaming copy and see where cleanup runs.
 
 ## Topics
 
