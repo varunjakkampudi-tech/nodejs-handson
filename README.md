@@ -58,4 +58,4 @@ The built-in test runner covers local HTTP routing and JSON responses on a tempo
 | 12 | `caching.js` | In-memory TTL cache (Redis-style API) |
 | 13 | `logging.js` | Structured JSON logger with levels |
 | 14 | `security-basics.js` | Security headers, input sanitization, rate limiting |
-| 15 | `node-internals-memory.js` | process.memoryUsage(), heap vs RSS |
+| 15 | `node-internals-memory.js` | V8 heap vs Buffer storage and RSS; optional `--expose-gc` comparison |

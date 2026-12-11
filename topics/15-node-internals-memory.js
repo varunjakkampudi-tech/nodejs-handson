@@ -1,27 +1,49 @@
-// 15 — Node.js Internals: process.memoryUsage(), heap vs RSS, forcing GC pressure.
+// 15 — Node.js Internals: JS heap, Buffer backing storage and resident memory.
 // Run: node topics/15-node-internals-memory.js
+// Optional demonstration: node --expose-gc topics/15-node-internals-memory.js
 
-function printMemory(label) {
-  const mem = process.memoryUsage();
-  console.log(`${label}: rss=${(mem.rss / 1024 / 1024).toFixed(1)}MB heapUsed=${(mem.heapUsed / 1024 / 1024).toFixed(1)}MB heapTotal=${(mem.heapTotal / 1024 / 1024).toFixed(1)}MB`);
+const { memoryUsage } = require("node:process");
+const { Buffer } = require("node:buffer");
+
+const MiB = 1024 ** 2;
+
+function printMemory(phase) {
+  console.log(JSON.stringify({ phase, ...memoryUsage() }));
 }
 
-printMemory("Before allocating");
+printMemory("baseline");
 
-// Allocate a large array to visibly grow heapUsed
-let bigArray = new Array(1_000_000).fill("x".repeat(50));
-printMemory("After allocating ~50MB of strings");
+// Allocate separate JS records, not an array filled with one shared string.
+let records = Array.from({ length: 100_000 }, (_, index) => ({ index }));
+printMemory("js-records");
 
-// Release the reference — eligible for garbage collection (not necessarily immediate)
-bigArray = null;
-printMemory("After releasing the reference (GC may not have run yet)");
+// Keep the buffer and records live until after this sample. The fill writes
+// throughout the backing storage rather than merely reserving an address range.
+let bytes = Buffer.alloc(8 * MiB, 0x61);
+printMemory("buffer");
+console.log(`Held ${records.length} records and an ${bytes.length / MiB} MiB Buffer.`);
+
+records = null;
+bytes = null;
+printMemory("released");
+
+if (typeof global.gc === "function") {
+  global.gc();
+  printMemory("after-requested-gc");
+} else {
+  console.log("Optional: rerun with node --expose-gc topics/15-node-internals-memory.js");
+}
 
 console.log(`
-Field meanings:
-  rss        -> total memory the process occupies in RAM (code + stack + heap)
-  heapTotal  -> memory V8 has allocated for the JS heap
-  heapUsed   -> memory actually in use for JS objects right now
-  external   -> memory used by C++ objects bound to JS (e.g. Buffers)
+All metrics are bytes:
+  heapUsed / heapTotal: V8 heap used / allocated for JavaScript.
+  external: native memory attached to objects managed by V8.
+  arrayBuffers: backing storage for ArrayBuffer, SharedArrayBuffer and Buffer.
+  rss: resident memory across the process, not a sum of the other metrics.
 
-Run with --expose-gc and call global.gc() to force a collection and watch heapUsed drop.
+arrayBuffers is included in external. Compare phases, not absolute thresholds:
+dropping references makes objects eligible for collection, and RSS may not fall
+immediately even after a collection request.
+
+Node.js process.memoryUsage(): https://nodejs.org/docs/latest-v22.x/api/process.html#processmemoryusage
 `);
