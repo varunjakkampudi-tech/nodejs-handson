@@ -1,7 +1,9 @@
 // 05 — Streams & Buffers: process data in chunks, with backpressure.
 // Run: node topics/05-streams-buffers.js
 
-const { Readable, Writable, Transform, pipeline } = require("stream");
+const { once } = require("node:events");
+const { Readable, Writable, Transform } = require("node:stream");
+const { finished, pipeline } = require("node:stream/promises");
 
 // A custom Readable that produces numbers 1..5 lazily
 const numberSource = new Readable({
@@ -25,13 +27,49 @@ const logger = new Writable({
   write(chunk, enc, cb) { console.log("received:", chunk); cb(); }
 });
 
-pipeline(numberSource, doubler, logger, (err) => {
-  if (err) console.error("pipeline failed:", err);
-  else console.log("pipeline finished successfully");
-});
+async function demonstrateBackpressure() {
+  let acknowledgeFirst;
+  const writer = new Writable({
+    objectMode: true,
+    highWaterMark: 1, // one object is enough to cross the threshold
+    write(chunk, _encoding, done) {
+      console.log("sink received:", chunk);
+      if (chunk === "first") acknowledgeFirst = done;
+      else done();
+    },
+  });
+  writer.once("drain", () => console.log("sink drained"));
+  const completion = finished(writer);
+  // Wire the waits together so an error cannot leave a rejected promise unhandled.
+  const produce = async () => {
+    const canContinue = writer.write("first");
+    console.log("first write can continue:", canContinue);
+    if (!canContinue) {
+      const drained = once(writer, "drain");
+      setImmediate(acknowledgeFirst); // Release on the next check phase.
+      await drained;
+      console.log("producer resuming");
+    } else {
+      acknowledgeFirst();
+    }
+    writer.end("second");
+  };
+  await Promise.all([completion, produce()]);
+}
 
-// Buffers: raw binary data
-const buf = Buffer.from("hello", "utf8");
-console.log("Buffer bytes:", buf);
-console.log("Buffer as string:", buf.toString("utf8"));
-console.log("Buffer as hex:", buf.toString("hex"));
+async function main() {
+  await pipeline(numberSource, doubler, logger);
+  console.log("pipeline finished successfully");
+  await demonstrateBackpressure();
+
+  // Buffers: raw binary data
+  const buf = Buffer.from("hello", "utf8");
+  console.log("Buffer bytes:", buf);
+  console.log("Buffer as string:", buf.toString("utf8"));
+  console.log("Buffer as hex:", buf.toString("hex"));
+}
+
+main().catch((error) => {
+  console.error("stream example failed:", error);
+  process.exitCode = 1;
+});

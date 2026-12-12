@@ -31,6 +31,13 @@ The [fatal-error monitor](https://nodejs.org/api/process.html#event-uncaughtexce
 reports the origin without resuming the process. Let an external supervisor
 restart a failed service instead of continuing in potentially inconsistent state.
 
+The [streams lesson](topics/05-streams-buffers.js) runs a pipeline and then
+pauses a two-chunk producer explicitly. In the second example, a `false` return from `write()`
+means the first chunk was accepted but the configured object threshold was
+reached. The producer sends the second chunk only after `drain`; it does not
+retry the first chunk. The watermark is a threshold, not a memory limit. See
+[Node's writable stream docs](https://nodejs.org/api/stream.html#event-drain).
+
 ## Run the checks
 
 ```sh
