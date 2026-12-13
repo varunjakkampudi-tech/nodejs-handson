@@ -1,24 +1,27 @@
-// 01 — Event Loop & libuv Phases: ordering of nextTick, microtasks, timers, immediates.
 // Run: node topics/01-event-loop-libuv.js
+const { readFile } = require("node:fs");
 
-console.log("1: sync code runs first");
+console.log("sync:start");
 
-setTimeout(() => console.log("5: setTimeout (timers phase)"), 0);
-setImmediate(() => console.log("6: setImmediate (check phase, after poll)"));
+setTimeout(() => console.log("top:timeout"), 0);
+setImmediate(() => console.log("top:immediate"));
 
-Promise.resolve().then(() => console.log("3: Promise.then (microtask)"));
-process.nextTick(() => console.log("2: process.nextTick (highest priority microtask)"));
+// This file is a CommonJS entry point. These are distinct queues, not
+// event-loop phases. The top-level ordering can differ in an ES module.
+Promise.resolve().then(() => console.log("top:promise"));
+process.nextTick(() => console.log("top:next-tick"));
 
-console.log("1b: more sync code");
+readFile(__filename, error => {
+  if (error) {
+    console.error("Could not read the lesson:", error.message);
+    process.exitCode = 1;
+    return;
+  }
 
-// Order will be: sync code -> nextTick -> promises -> timers/immediates
-// (setTimeout vs setImmediate order is non-deterministic at the top level,
-//  but INSIDE an I/O callback, setImmediate always wins — see below.)
-
-const fs = require("fs");
-fs.readFile(__filename, () => {
-  // Inside an I/O callback, we're in the "poll" phase — setImmediate (check
-  // phase, next) reliably runs before setTimeout(0) here.
-  setTimeout(() => console.log("  inside I/O: setTimeout"), 0);
-  setImmediate(() => console.log("  inside I/O: setImmediate (always first here)"));
+  console.log("io:read-complete");
+  // Scheduled in the same I/O callback: check runs before this timer.
+  setTimeout(() => console.log("io:timeout"), 0);
+  setImmediate(() => console.log("io:immediate"));
 });
+
+console.log("sync:end");
