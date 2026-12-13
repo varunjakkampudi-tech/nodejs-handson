@@ -1,35 +1,59 @@
 // 03 — Async Patterns in Node: callbacks, util.promisify, async/await.
-// Run: node topics/03-async-patterns.js
+// Run: node topics/03-async-patterns.js [path-to-text-file]
 
-const fs = require("fs");
-const util = require("util");
+const { readFile } = require("node:fs");
+const { readFile: readFileNative } = require("node:fs/promises");
+const { promisify } = require("node:util");
 
-// Classic Node callback style: (err, result) => {}
-fs.readFile(__filename, "utf8", (err, data) => {
-  if (err) return console.error(err);
-  console.log("callback style: read", data.length, "chars");
-});
+const readFileAsync = promisify(readFile);
 
-// promisify turns a callback-style function into a Promise-returning one
-const readFileAsync = util.promisify(fs.readFile);
-(async () => {
-  const data = await readFileAsync(__filename, "utf8");
-  console.log("promisified + await: read", data.length, "chars");
-})();
+function readFileFromCallback(file) {
+  return new Promise((resolve, reject) => {
+    readFile(file, "utf8", (error, data) => {
+      if (error) reject(error);
+      else resolve(data);
+    });
+  });
+}
 
-// fs/promises already ships promise-based versions — prefer this in new code
-const fsp = require("fs/promises");
-(async () => {
-  const data = await fsp.readFile(__filename, "utf8");
-  console.log("fs/promises native: read", data.length, "chars");
-})();
+async function demonstrateAggregateRejection() {
+  // Hold a sibling operation until the rejection is observed, without a timer.
+  let releaseSibling;
+  const siblingGate = new Promise(resolve => { releaseSibling = resolve; });
+  const sibling = siblingGate.then(() => {
+    console.log("sibling completed after the aggregate rejection");
+  });
+  const plannedFailure = new Error("simulated task failure");
 
-// Running several async file reads in PARALLEL instead of sequentially
-(async () => {
-  const t0 = Date.now();
-  const [a, b] = await Promise.all([
-    fsp.readFile(__filename, "utf8"),
-    fsp.readFile(__filename, "utf8"),
+  try {
+    await Promise.all([Promise.reject(plannedFailure), sibling]);
+  } catch (error) {
+    if (error !== plannedFailure) throw error;
+    console.log("Promise.all rejected; sibling still pending");
+  } finally {
+    releaseSibling();
+  }
+  await sibling;
+}
+
+async function runDemo(file = __filename) {
+  // Starting the reads here allows them to overlap; Promise.all joins their results.
+  // The destructuring order reflects input order, not completion order.
+  const [callback, promisified, native] = await Promise.all([
+    readFileFromCallback(file),
+    readFileAsync(file, "utf8"),
+    readFileNative(file, "utf8"),
   ]);
-  console.log(`parallel reads done in ~${Date.now() - t0}ms, both ${a.length === b.length ? "equal length" : "differ"}`);
-})();
+  console.log("callback style: read", callback.length, "chars");
+  console.log("promisified + await: read", promisified.length, "chars");
+  console.log("fs/promises native: read", native.length, "chars");
+
+  await demonstrateAggregateRejection();
+}
+
+if (require.main === module) {
+  runDemo(process.argv[2]).catch(error => {
+    console.error("Async lesson failed:", error.code ?? error.message);
+    process.exitCode = 1;
+  });
+}

@@ -57,6 +57,18 @@ the CommonJS top-level next-tick rule over to ES module evaluation. See
 [Node’s event loop guide](https://nodejs.org/learn/asynchronous-work/event-loop-timers-and-nexttick)
 and [the queue comparison](https://nodejs.org/api/process.html#when-to-use-queuemicrotask-vs-processnexttick).
 
+Run the [async patterns lesson](topics/03-async-patterns.js) with
+`node topics/03-async-patterns.js` (optionally pass a path to a local text
+file). It reads the same file using an error-first callback, a promisified
+callback and Node's native promise API. The reads start before aggregation.
+`Promise.all` preserves input order on success and rejects when an input
+rejects; it does not cancel unfinished inputs. Predict the last two output
+lines, then run the example: a sibling held behind a manual barrier resumes
+after the aggregate has rejected, without relying on elapsed time. For real
+cancellation, choose an API that explicitly supports a signal; this example
+does not cancel I/O. See [Node's promisify reference](https://nodejs.org/api/util.html#utilpromisifyoriginal)
+and the [Promise.all specification](https://tc39.es/ecma262/multipage/control-abstraction-objects.html#sec-promise.all).
+
 ## Run the checks
 
 ```sh
@@ -72,7 +84,7 @@ The built-in test runner covers local HTTP routing and JSON responses on a tempo
 |---|------|-------|
 | 01 | `event-loop-libuv.js` | Timers and immediates at top level vs. inside I/O; CommonJS queues |
 | 02 | `modules-commonjs.js` + `modules-lib.js` | CommonJS require/module.exports |
-| 03 | `async-patterns.js` | Callbacks, promisify, async/await in Node |
+| 03 | `async-patterns.js` | Callbacks, promisify, async/await, and aggregate failure vs. cancellation |
 | 04 | `event-emitter.js` | Custom EventEmitter, once, error events |
 | 05 | `streams-buffers.js` | Readable/Writable/Transform streams, backpressure |
 | 06 | `file-system.js` | fs/promises, streaming large files |
