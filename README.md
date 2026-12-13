@@ -47,6 +47,16 @@ or private values as message text. This small allowlist is not a general
 redaction tool. Importing the helper does not write to
 [standard output](https://nodejs.org/api/process.html#processstdout).
 
+Run the [event loop lesson](topics/01-event-loop-libuv.js) with
+`node topics/01-event-loop-libuv.js`. In this CommonJS file, synchronous code
+finishes first, followed by the next-tick callback and the promise reaction.
+The top-level timeout and immediate have no guaranteed relative order. When
+scheduled together inside the file-read callback, the immediate runs first.
+Predict those two ordering constraints before running the lesson. Do not carry
+the CommonJS top-level next-tick rule over to ES module evaluation. See
+[Node’s event loop guide](https://nodejs.org/learn/asynchronous-work/event-loop-timers-and-nexttick)
+and [the queue comparison](https://nodejs.org/api/process.html#when-to-use-queuemicrotask-vs-processnexttick).
+
 ## Run the checks
 
 ```sh
@@ -60,7 +70,7 @@ The built-in test runner covers local HTTP routing and JSON responses on a tempo
 
 | # | File | Topic |
 |---|------|-------|
-| 01 | `event-loop-libuv.js` | libuv phases: timers, poll, check, nextTick priority |
+| 01 | `event-loop-libuv.js` | Timers and immediates at top level vs. inside I/O; CommonJS queues |
 | 02 | `modules-commonjs.js` + `modules-lib.js` | CommonJS require/module.exports |
 | 03 | `async-patterns.js` | Callbacks, promisify, async/await in Node |
 | 04 | `event-emitter.js` | Custom EventEmitter, once, error events |
