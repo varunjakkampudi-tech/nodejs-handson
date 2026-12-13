@@ -4,33 +4,37 @@
 const http = require("node:http");
 
 const routes = new Map([
-  ["GET /health", { ok: true }],
-  ["GET /users", [{ id: 1, name: "Aria" }]],
+  ["/health", { ok: true }],
+  ["/users", [{ id: 1, name: "Aria" }]],
 ]);
 
-function sendJson(res, status, body) {
+function sendJson(req, res, status, body, headers = {}) {
   const json = JSON.stringify(body);
   res.writeHead(status, {
     "Content-Type": "application/json",
     "Content-Length": Buffer.byteLength(json),
+    ...headers,
   });
-  res.end(json);
+  // HEAD sends the metadata for the same representation, without its body.
+  res.end(req.method === "HEAD" ? undefined : json);
 }
 
 function createExampleServer() {
   return http.createServer((req, res) => {
     let pathname;
     try {
-      // Only the path and method drive routing; the Host header isn't needed.
+      // The requested path identifies the resource; the Host header is not needed.
       pathname = new URL(req.url, "http://127.0.0.1").pathname;
     } catch {
-      return sendJson(res, 400, { error: "Invalid request URL" });
+      return sendJson(req, res, 400, { error: "Invalid request URL" });
     }
-    const key = `${req.method} ${pathname}`;
-    if (routes.has(key)) {
-      return sendJson(res, 200, routes.get(key));
+    if (!routes.has(pathname)) {
+      return sendJson(req, res, 404, { error: "Not found" });
     }
-    sendJson(res, 404, { error: "Not found" });
+    if (req.method !== "GET" && req.method !== "HEAD") {
+      return sendJson(req, res, 405, { error: "Method not allowed" }, { Allow: "GET, HEAD" });
+    }
+    sendJson(req, res, 200, routes.get(pathname));
   });
 }
 
