@@ -50,3 +50,27 @@ test("logger keeps envelope fields authoritative and drops unapproved context fi
   }
   assert.throws(() => createLogger("unknown"), RangeError);
 });
+
+test("logger rejects non-string messages without writing data or serializing objects", () => {
+  const { createLogger } = require(lesson);
+  const lines = [];
+  const log = createLogger("warn", (line) => lines.push(line));
+  let serialized = false;
+  const request = {
+    toJSON() {
+      serialized = true;
+      return { body: "example-only" };
+    },
+  };
+  for (const input of [request, undefined, null, 10n]) {
+    assert.throws(() => log.warn(input), { name: "TypeError", message: "Log message must be a string" });
+  }
+  assert.equal(serialized, false);
+  assert.deepEqual(lines, []);
+  log.info(request);
+  assert.equal(serialized, false);
+  log.warn("first\nsecond");
+  assert.equal(lines.length, 1);
+  assert.equal(lines[0].includes("\n"), false);
+  assert.equal(JSON.parse(lines[0]).msg, "first\nsecond");
+});

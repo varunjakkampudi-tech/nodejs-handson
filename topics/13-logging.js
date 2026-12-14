@@ -21,6 +21,7 @@ function createLogger(minLevel = "info", writeLine = console.log) {
 
   return Object.fromEntries(Object.keys(LEVELS).map((level) => [level, (msg, meta = {}) => {
     if (LEVELS[level] < LEVELS[minLevel]) return;
+    if (typeof msg !== "string") throw new TypeError("Log message must be a string");
     const entry = { level, msg, time: new Date().toISOString(), context: projectContext(meta) };
     writeLine(JSON.stringify(entry));
   }]));

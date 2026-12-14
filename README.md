@@ -41,7 +41,8 @@ retry the first chunk. The watermark is a threshold, not a memory limit. See
 Run the [logging lesson](topics/13-logging.js) with
 `node topics/13-logging.js`. Standard output is newline-delimited JSON, not a
 JSON array: every line is one record with a level, message, UTC timestamp and
-typed context. The demo drops messages below `info` and copies only the numeric
+typed context. The demo drops messages below `info`. For emitted levels, it
+rejects non-string messages before serialization and copies only the numeric
 `port` and `rssMB` fields into context. Do not pass whole requests, credentials,
 or private values as message text. This small allowlist is not a general
 redaction tool. Importing the helper does not write to
