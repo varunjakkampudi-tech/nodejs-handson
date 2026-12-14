@@ -93,7 +93,7 @@ The built-in test runner covers local HTTP routing and JSON responses on a tempo
 | 09 | `worker-threads.js` | Offloading CPU-bound work |
 | 10 | `error-handling.js` | Operational errors vs fatal errors; non-interfering diagnostics |
 | 11 | `child-processes.js` | spawn/exec external commands |
-| 12 | `caching.js` | In-memory TTL cache (Redis-style API) |
+| 12 | `caching.js` | Entry-bounded in-memory TTL cache (oldest-write eviction) |
 | 13 | `logging.js` | Structured JSON logger with levels |
 | 14 | `security-basics.js` | Security headers, input sanitization, rate limiting |
 | 15 | `node-internals-memory.js` | V8 heap vs Buffer storage and RSS; optional `--expose-gc` comparison |

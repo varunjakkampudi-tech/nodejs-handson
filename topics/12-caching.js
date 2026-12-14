@@ -1,20 +1,34 @@
-// 12 — Caching: a simple in-memory TTL cache.
+// 12 — Caching: a bounded in-memory TTL cache.
 // Run: node topics/12-caching.js
 
 class TTLCache {
   #store = new Map();
   #now;
+  #maxEntries;
 
-  constructor(now = Date.now) {
+  constructor(now = Date.now, { maxEntries = 256 } = {}) {
+    if (!Number.isSafeInteger(maxEntries) || maxEntries < 1) {
+      throw new RangeError("Cache capacity must be a positive safe integer");
+    }
     this.#now = now;
+    this.#maxEntries = maxEntries;
   }
 
   set(key, value, ttlMs = 5000) {
     if (!Number.isFinite(ttlMs) || ttlMs < 0) {
       throw new RangeError("TTL must be a finite, non-negative number of milliseconds");
     }
+    if (ttlMs === 0) {
+      this.#store.delete(key);
+      return;
+    }
     const expiresAt = this.#now() + ttlMs;
+    // Map insertion order represents write order. Rewriting moves the key to the end.
+    this.#store.delete(key);
     this.#store.set(key, { value, expiresAt });
+    if (this.#store.size > this.#maxEntries) {
+      this.#store.delete(this.#store.keys().next().value);
+    }
   }
 
   #getLiveEntry(key) {
@@ -56,7 +70,7 @@ async function runDemo() {
   getUser(1);
   await new Promise(resolve => setTimeout(resolve, 1100));
   getUser(1);
-  console.log("This cache is local to one process and removes expired keys on access. A Redis client has different expiration options and requires serialization.");
+  console.log("This process-local cache lazily expires keys and evicts the oldest write above 256 entries. This is an entry limit, not a byte limit. A Redis client has different expiration options and requires serialization.");
 }
 
 if (require.main === module) {
