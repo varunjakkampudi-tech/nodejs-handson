@@ -22,12 +22,19 @@ class TTLCache {
       this.#store.delete(key);
       return;
     }
-    const expiresAt = this.#now() + ttlMs;
+    const now = this.#now();
+    const expiresAt = now + ttlMs;
     // Map insertion order represents write order. Rewriting moves the key to the end.
     this.#store.delete(key);
     this.#store.set(key, { value, expiresAt });
     if (this.#store.size > this.#maxEntries) {
-      this.#store.delete(this.#store.keys().next().value);
+      // Expiry order can differ from write order. Reclaim expired slots first.
+      for (const [storedKey, entry] of this.#store) {
+        if (entry.expiresAt <= now) this.#store.delete(storedKey);
+      }
+      if (this.#store.size > this.#maxEntries) {
+        this.#store.delete(this.#store.keys().next().value);
+      }
     }
   }
 
@@ -70,7 +77,7 @@ async function runDemo() {
   getUser(1);
   await new Promise(resolve => setTimeout(resolve, 1100));
   getUser(1);
-  console.log("This process-local cache lazily expires keys and evicts the oldest write above 256 entries. This is an entry limit, not a byte limit. A Redis client has different expiration options and requires serialization.");
+  console.log("This process-local cache lazily expires keys and evicts the oldest live write if expired entries cannot free space above 256 entries. This is an entry limit, not a byte limit. A Redis client has different expiration options and requires serialization.");
 }
 
 if (require.main === module) {
