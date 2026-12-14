@@ -73,3 +73,15 @@ test("cache capacity must be a positive safe integer", () => {
     assert.throws(() => new TTLCache(() => 0, { maxEntries }), RangeError);
   }
 });
+
+test("a full cache reclaims a newer expired entry before evicting an older live write", () => {
+  let now = 10;
+  const cache = new TTLCache(() => now, { maxEntries: 2 });
+  cache.set("long-lived", "keep", 100);
+  cache.set("short-lived", "expires", 5);
+  now = 15;
+  cache.set("fresh", "new", 50);
+  assert.equal(cache.get("long-lived"), "keep");
+  assert.equal(cache.has("short-lived"), false);
+  assert.equal(cache.get("fresh"), "new");
+});
