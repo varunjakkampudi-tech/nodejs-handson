@@ -41,3 +41,35 @@ test("a new write replaces both the value and the original deadline", () => {
   now = 19;
   assert.equal(cache.has("key"), false);
 });
+
+test("bounded cache evicts the oldest write, even for keys that are never read", () => {
+  const cache = new TTLCache(() => 10, { maxEntries: 2 });
+  cache.set("oldest", 1);
+  cache.set("next", 2);
+  assert.equal(cache.get("oldest"), 1); // Reads do not change write order.
+  cache.set("newest", 3);
+  assert.equal(cache.has("oldest"), false);
+  assert.equal(cache.get("next"), 2);
+  assert.equal(cache.get("newest"), 3);
+});
+
+test("rewrites become newest and an immediately expired write consumes no slot", () => {
+  const cache = new TTLCache(() => 10, { maxEntries: 2 });
+  cache.set("rewritten", "original");
+  cache.set("evict-me", true);
+  cache.set("rewritten", "new");
+  cache.set("zero", true, 0);
+  assert.equal(cache.has("evict-me"), true);
+  cache.set("third", true);
+  assert.equal(cache.has("evict-me"), false);
+  assert.equal(cache.get("rewritten"), "new");
+  cache.set("rewritten", "expired", 0);
+  assert.equal(cache.has("rewritten"), false);
+  assert.equal(cache.has("third"), true);
+});
+
+test("cache capacity must be a positive safe integer", () => {
+  for (const maxEntries of [0, -1, 1.5, Infinity, "2"]) {
+    assert.throws(() => new TTLCache(() => 0, { maxEntries }), RangeError);
+  }
+});
